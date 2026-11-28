@@ -18,6 +18,8 @@ export const api = {
   addMemory: (text: string) => json<import("./types").Memory>("/api/memory", { method: "POST", body: JSON.stringify({ text }) }),
   deleteMemory: (id: string) => json<{ ok: boolean }>(`/api/memory/${id}`, { method: "DELETE" }),
   clearMemories: () => json<{ ok: boolean }>("/api/memory", { method: "DELETE" }),
+  calendarEvents: () => json<{ events: import("./types").CalendarEvent[] }>("/api/google/events"),
+  googleDisconnect: () => json<{ ok: boolean }>("/api/google/disconnect", { method: "POST" }),
 };
 
 export interface ChatEvents {
