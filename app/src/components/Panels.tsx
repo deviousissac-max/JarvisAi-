@@ -46,6 +46,9 @@ export function SettingsPanel({ status, onClose }: { status: Status | null; onCl
           <li>Groq AI: {status?.configured.groq ? "✓ connected" : "✗ not configured"}</li>
           <li>Fish Audio voice: {status?.configured.fish ? "✓ connected" : "✗ not configured"}</li>
           <li>Web search: {status?.configured.search ? "✓ available" : "— disabled"}</li>
+          {status?.search && (
+            <li className="dim">Search budget: {status.search.remaining} of {status.search.limit} left this month</li>
+          )}
         </ul>
       </div>
 
@@ -72,7 +75,7 @@ export function SettingsPanel({ status, onClose }: { status: Status | null; onCl
       <p className="dim">Sessions are stored on this device (last 12). Clear them from the History drawer.</p>
 
       <h3>About</h3>
-      <p className="dim">JARVIS — Personal AI Assistant v1.0.0. React + Vite PWA · Node/TypeScript backend · Groq AI · Fish Audio voice.</p>
+      <p className="dim">JARVIS — Personal AI Assistant v1.1.0. React + Vite PWA · Node/TypeScript backend · Groq AI · Fish Audio voice · Tavily search.</p>
       <button className="primary" onClick={onClose}>Done</button>
     </div></div>
   );
@@ -88,7 +91,11 @@ export function AppsPanel({ status, onClose }: { status: Status | null; onClose:
         <li>Speech recognition (Whisper): ONLINE</li>
         <li>Long-term memory: ONLINE</li>
         <li>Calculator tool: ONLINE</li>
-        <li>Web search: {status?.configured.search ? "ONLINE" : "NOT CONFIGURED"}</li>
+        <li>Web search: {status?.configured.search ? "ONLINE" : "NOT CONFIGURED"}
+          {status?.search && status.configured.search && (
+            <span className="dim"> — {status.search.remaining} of {status.search.limit} searches left this month</span>
+          )}
+        </li>
         <li>Email integration: NOT CONNECTED (future module)</li>
         <li>Calendar integration: NOT CONNECTED (future module)</li>
       </ul>
