@@ -5,6 +5,7 @@ import { buildSystemPrompt } from "../prompts/systemPrompt.js";
 import * as groq from "../services/groq.js";
 import { fishTts } from "../services/fish.js";
 import * as memory from "../services/memory.js";
+import * as searchBudget from "../services/searchBudget.js";
 import { toolSchemas, executeTool, confirmAction } from "../tools/registry.js";
 import { ApiError, rateLimit } from "../middleware.js";
 
@@ -14,7 +15,10 @@ const MAX_TOOL_ROUNDS = 4;
 router.get("/status", async (_req, res) => {
   let models: string[] = [];
   try { if (config.groqKey) models = await groq.groqModels(); } catch { /* keep empty */ }
-  res.json({ ok: true, configured: configStatus(), model: config.groqModel, models });
+  res.json({
+    ok: true, configured: configStatus(), model: config.groqModel, models,
+    search: await searchBudget.searchStatus(),
+  });
 });
 
 const ChatBody = z.object({

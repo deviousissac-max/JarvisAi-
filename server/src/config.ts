@@ -11,6 +11,7 @@ export const config = {
   fishKey: env("FISH_AUDIO_API_KEY"),
   fishModelId: env("FISH_AUDIO_MODEL_ID"),
   tavilyKey: env("TAVILY_API_KEY"),
+  searchMonthlyLimit: Number(env("SEARCH_MONTHLY_LIMIT", "150")),
   accessToken: env("APP_ACCESS_TOKEN"),
   memoryFile: env("MEMORY_FILE", "./data/memory.json"),
   memoryInjectLimit: Number(env("MEMORY_INJECT_LIMIT", "40")),
