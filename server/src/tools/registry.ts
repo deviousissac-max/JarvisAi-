@@ -2,6 +2,7 @@ import { z } from "zod";
 import * as memory from "../services/memory.js";
 import { config } from "../config.js";
 import { evaluate } from "./calculator.js";
+import * as searchBudget from "../services/searchBudget.js";
 
 export interface ToolResult { output: string; confirm?: { actionId: string } }
 export interface ToolDef {
@@ -65,14 +66,20 @@ const defs: ToolDef[] = [
     parameters: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
     handler: async (a) => {
       if (!config.tavilyKey) return fail("Web search is unavailable (no search API configured). Tell the user plainly; do not fabricate results.");
+      const budgetMsg = await searchBudget.checkBudget();
+      if (budgetMsg) return { output: budgetMsg };
       const q = z.string().min(2).max(400).parse(a.query);
       try {
         const r = await fetch("https://api.tavily.com/search", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ api_key: config.tavilyKey, query: q, max_results: 5, include_answer: true }),
+          body: JSON.stringify({
+            api_key: config.tavilyKey, query: q, max_results: 5,
+            search_depth: "basic", // always 1 credit, never the 2-credit "advanced" mode
+          }),
         });
         if (!r.ok) return fail("Search provider error.");
         const d: any = await r.json();
+        await searchBudget.recordSearch();
         const lines = (d.results ?? []).map((x: any) => `${x.title}\n${x.url}\n${x.content?.slice(0, 400)}`);
         return ok([d.answer, ...lines].filter(Boolean).join("\n\n") || "No results found.");
       } catch { return fail("Search request failed."); }
