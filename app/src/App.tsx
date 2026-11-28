@@ -260,7 +260,7 @@ export function App() {
 
         {showSettings && <SettingsPanel status={status} onClose={closeSheet} />}
         {showApps && <AppsPanel status={status} onClose={closeSheet} />}
-        {showCalendar && <CalendarPanel onClose={closeSheet} />}
+        {showCalendar && <CalendarPanel status={status} onClose={closeSheet} />}
         {showHistory && <HistoryDrawer onClose={() => setShowHistory(false)} />}
       </div>
     </Ctx.Provider>
