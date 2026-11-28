@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useApp } from "../state";
 import { api } from "../api";
-import type { Memory, Status } from "../types";
+import type { CalendarEvent, Memory, Status } from "../types";
 
 export function SettingsPanel({ status, onClose }: { status: Status | null; onClose: () => void }) {
   const { persist, setSettings } = useApp();
@@ -49,6 +49,7 @@ export function SettingsPanel({ status, onClose }: { status: Status | null; onCl
           {status?.search && (
             <li className="dim">Search budget: {status.search.remaining} of {status.search.limit} left this month</li>
           )}
+          <li>Google (Gmail + Calendar): {status?.google?.connected ? `✓ ${status.google.email ?? "connected"}` : status?.configured.google ? "— not yet linked (tap Connect in Calendar tab)" : "✗ not configured"}</li>
         </ul>
       </div>
 
@@ -75,7 +76,7 @@ export function SettingsPanel({ status, onClose }: { status: Status | null; onCl
       <p className="dim">Sessions are stored on this device (last 12). Clear them from the History drawer.</p>
 
       <h3>About</h3>
-      <p className="dim">JARVIS — Personal AI Assistant v1.1.0. React + Vite PWA · Node/TypeScript backend · Groq AI · Fish Audio voice · Tavily search.</p>
+      <p className="dim">JARVIS — Personal AI Assistant v1.2.0. React + Vite PWA · Node/TypeScript backend · Groq AI · Fish Audio voice · Tavily search · Google Gmail & Calendar.</p>
       <button className="primary" onClick={onClose}>Done</button>
     </div></div>
   );
@@ -96,8 +97,8 @@ export function AppsPanel({ status, onClose }: { status: Status | null; onClose:
             <span className="dim"> — {status.search.remaining} of {status.search.limit} searches left this month</span>
           )}
         </li>
-        <li>Email integration: NOT CONNECTED (future module)</li>
-        <li>Calendar integration: NOT CONNECTED (future module)</li>
+        <li>Gmail: {status?.google?.connected ? "CONNECTED" : status?.configured.google ? "READY — link in Calendar tab" : "NOT CONFIGURED"}</li>
+        <li>Calendar: {status?.google?.connected ? "CONNECTED" : status?.configured.google ? "READY — link in Calendar tab" : "NOT CONFIGURED"}</li>
       </ul>
       <p className="dim">Simply ask JARVIS to use any online system directly, sir.</p>
       <button className="primary" onClick={onClose}>Done</button>
@@ -105,11 +106,56 @@ export function AppsPanel({ status, onClose }: { status: Status | null; onClose:
   );
 }
 
-export function CalendarPanel({ onClose }: { onClose: () => void }) {
+export function CalendarPanel({ status, onClose }: { status: Status | null; onClose: () => void }) {
+  const [events, setEvents] = useState<CalendarEvent[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const connected = status?.google?.connected ?? false;
+  const configured = status?.configured.google ?? false;
+
+  useEffect(() => {
+    if (!connected) { setEvents(null); return; }
+    api.calendarEvents()
+      .then((r) => setEvents(r.events))
+      .catch(() => setErr("Could not load calendar events."));
+  }, [connected]);
+
   return (
     <div className="sheet"><div className="sheet-inner">
       <h2>Calendar</h2>
-      <p className="dim">No calendar integration is connected, sir. Google Calendar (OAuth) is a planned module — JARVIS will not pretend to read or create events until it is.</p>
+      {!configured && (
+        <>
+          <p className="dim">Google integration is not configured on the server yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (from Google Cloud Console) in Render → Environment, then redeploy.</p>
+        </>
+      )}
+      {configured && !connected && (
+        <>
+          <p className="dim">Connect your Google account to give JARVIS access to Gmail and Calendar. You can revoke access anytime with the Disconnect button.</p>
+          <button className="primary" onClick={() => { window.location.href = "/api/google/connect"; }}>Connect Google</button>
+        </>
+      )}
+      {connected && (
+        <>
+          <p className="dim">Linked account: {status?.google?.email ?? "connected"}</p>
+          {events === null && !err && <p className="dim">Loading events…</p>}
+          {err && <p className="notice">{err}</p>}
+          {events && events.length === 0 && <p className="dim">No upcoming events.</p>}
+          <ul className="memory-list">
+            {(events ?? []).map((e) => (
+              <li key={e.id}>
+                <span>
+                  <strong>{e.summary}</strong><br />
+                  <span className="dim">{new Date(e.start).toLocaleString()}</span>
+                  {e.location && <span className="dim"> · {e.location}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <button className="ghost" onClick={async () => {
+            await api.googleDisconnect().catch(() => {});
+            window.location.reload();
+          }}>Disconnect Google</button>
+        </>
+      )}
       <button className="primary" onClick={onClose}>Done</button>
     </div></div>
   );
