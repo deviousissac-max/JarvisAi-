@@ -6,8 +6,10 @@ import * as groq from "../services/groq.js";
 import { fishTts } from "../services/fish.js";
 import * as memory from "../services/memory.js";
 import * as searchBudget from "../services/searchBudget.js";
+import * as google from "../services/google.js";
 import { toolSchemas, executeTool, confirmAction } from "../tools/registry.js";
 import { ApiError, rateLimit } from "../middleware.js";
+import { googleRouter } from "./google.js";
 
 export const router = Router();
 const MAX_TOOL_ROUNDS = 4;
@@ -18,8 +20,11 @@ router.get("/status", async (_req, res) => {
   res.json({
     ok: true, configured: configStatus(), model: config.groqModel, models,
     search: await searchBudget.searchStatus(),
+    google: await google.isConnected(),
   });
 });
+
+router.use("/google", googleRouter);
 
 const ChatBody = z.object({
   messages: z.array(z.object({
